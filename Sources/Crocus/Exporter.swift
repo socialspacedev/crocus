@@ -63,8 +63,8 @@ enum Exporter {
     // MARK: - Detailed notes (raw material for writing the show up)
 
     /// The whole episode as plain text, grouped the way it was broadcast:
-    /// identity at the top, then each group's songs with year and the host's
-    /// note. Track numbers run continuously across the show so they line up
+    /// identity at the top, then each group's songs with album, year and the
+    /// host's note. Track numbers run continuously across the show so they line up
     /// with `runningOrder`. Plain text so it pastes cleanly anywhere.
     static func detailedNotes(_ show: Show) -> String {
         var out = show.displayTitle + "\n"
@@ -78,7 +78,8 @@ enum Exporter {
                 n += 1
                 var line = "  \(n). "
                 line += t.artist.isEmpty ? t.title : "\(t.artist) - \(t.title)"
-                if let y = t.year { line += " (\(y))" }
+                let detail = [t.album, t.year.map(String.init) ?? ""].filter { !$0.isEmpty }
+                if !detail.isEmpty { line += " (\(detail.joined(separator: ", ")))" }
                 out += line + "\n"
                 if !t.note.isEmpty { out += "      Note: \(t.note)\n" }
             }

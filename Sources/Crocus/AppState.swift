@@ -678,6 +678,17 @@ final class AppState: ObservableObject {
         saveShow()
     }
 
+    /// Tops the rundown up to `count` groups with empty ones to fill. Never
+    /// removes a group, so planning a show that's already started is safe.
+    func planGroups(_ count: Int) {
+        guard show.groups.count < count else { return }
+        while show.groups.count < count {
+            show.groups.append(SongGroup(name: "Group \(show.groups.count + 1)"))
+        }
+        if selectedGroupID == nil { selectedGroupID = show.groups.first?.id }
+        saveShow()
+    }
+
     func deleteGroup(_ group: SongGroup) {
         guard !isOnAir(group.id) else { return }
         show.groups.removeAll { $0.id == group.id }
@@ -912,6 +923,7 @@ final class AppState: ObservableObject {
         // name in Settings takes effect on the next episode without an edit here.
         show = Show(name: settings.showName, number: nextNumber, date: Date())
         selectedGroupID = nil
+        if settings.planNewShows { planGroups(settings.plannedGroupCount) }
         saveShow()
     }
 

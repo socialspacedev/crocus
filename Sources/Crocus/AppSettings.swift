@@ -29,6 +29,25 @@ final class AppSettings: ObservableObject {
     @Published var schemaKey: String = "radio_show"
     @Published var schemaTag: String = "radio-show"
 
+    /// Planning a show's groups: how long it runs, a typical song, and songs
+    /// per group together say how many groups to make (56 ÷ (3.5 × 2) = 8).
+    @Published var showMinutes: Double = 56
+    @Published var songMinutes: Double = 3.5
+    @Published var songsPerGroup: Int = 2
+    /// New shows start with that many empty groups, ready to fill.
+    @Published var planNewShows: Bool = false
+
+    var plannedGroupCount: Int {
+        Self.groupCount(showMinutes: showMinutes, songMinutes: songMinutes, songsPerGroup: songsPerGroup)
+    }
+
+    /// Whole groups that fit, rounded down so the show doesn't overrun; at least one.
+    static func groupCount(showMinutes: Double, songMinutes: Double, songsPerGroup: Int) -> Int {
+        guard showMinutes > 0, songMinutes > 0, songsPerGroup > 0 else { return 1 }
+        // The nudge keeps 56 ÷ 7 at 8 when floating point lands a hair under.
+        return max(1, Int((showMinutes / (songMinutes * Double(songsPerGroup)) + 1e-9).rounded(.down)))
+    }
+
     private let baseDir: URL
     private let fileURL: URL
     private var cancellables: Set<AnyCancellable> = []
@@ -99,6 +118,10 @@ final class AppSettings: ObservableObject {
         var timeZoneID: String
         var schemaKey: String
         var schemaTag: String
+        var showMinutes: Double
+        var songMinutes: Double
+        var songsPerGroup: Int
+        var planNewShows: Bool
 
         @MainActor init(_ s: AppSettings) {
             showName = s.showName
@@ -106,10 +129,15 @@ final class AppSettings: ObservableObject {
             timeZoneID = s.timeZoneID
             schemaKey = s.schemaKey
             schemaTag = s.schemaTag
+            showMinutes = s.showMinutes
+            songMinutes = s.songMinutes
+            songsPerGroup = s.songsPerGroup
+            planNewShows = s.planNewShows
         }
 
         enum CodingKeys: String, CodingKey {
             case showName, station, timeZoneID, schemaKey, schemaTag
+            case showMinutes, songMinutes, songsPerGroup, planNewShows
         }
 
         init(from decoder: Decoder) throws {
@@ -119,6 +147,10 @@ final class AppSettings: ObservableObject {
             timeZoneID = try c.decodeIfPresent(String.self, forKey: .timeZoneID) ?? TimeZone.current.identifier
             schemaKey = try c.decodeIfPresent(String.self, forKey: .schemaKey) ?? "radio_show"
             schemaTag = try c.decodeIfPresent(String.self, forKey: .schemaTag) ?? "radio-show"
+            showMinutes = try c.decodeIfPresent(Double.self, forKey: .showMinutes) ?? 56
+            songMinutes = try c.decodeIfPresent(Double.self, forKey: .songMinutes) ?? 3.5
+            songsPerGroup = try c.decodeIfPresent(Int.self, forKey: .songsPerGroup) ?? 2
+            planNewShows = try c.decodeIfPresent(Bool.self, forKey: .planNewShows) ?? false
         }
     }
 
@@ -130,6 +162,10 @@ final class AppSettings: ObservableObject {
         timeZoneID = s.timeZoneID
         schemaKey = s.schemaKey
         schemaTag = s.schemaTag
+        showMinutes = s.showMinutes
+        songMinutes = s.songMinutes
+        songsPerGroup = s.songsPerGroup
+        planNewShows = s.planNewShows
     }
 
     /// Write to disk. Pretty-printed with sorted keys so the file stays readable

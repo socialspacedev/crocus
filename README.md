@@ -107,6 +107,10 @@ downloading the result.
   start at 80% to leave somewhere to go.
 - **Waveform** with draggable start/end **trim markers**: see the song's shape
   and quiet parts; the end marker can shorten the current song live.
+- **Plan groups**: give the show's length, an average song length and songs per
+  group, and **Plan** in the rundown makes that many empty groups to fill
+  (56 min ÷ (3:30 × 2) = 8). It only ever adds groups, and can do it for every
+  new show automatically.
 - **Drag-and-drop** to reorder songs and to drop library songs into groups.
 - **Artwork, album & year** read from the files; a per-song **note** that flows
   into the website export.
@@ -123,7 +127,7 @@ downloading the result.
   - *Copy Running Order*: one numbered column of `Artist - Title`, no header,
     for pasting straight into the station's sheet.
   - *Copy Detailed Notes*: the episode as plain text, grouped as broadcast,
-    with years and per-song notes. Raw material for writing up longer show notes.
+    with albums, years and per-song notes. Raw material for writing up longer show notes.
   - *Export Markdown…*: an episode page for a static site, using the schema key
     and tag set in Settings.
   - *Export CSV…*: the columnar table (Date · Theme · # · Artist · Song).
