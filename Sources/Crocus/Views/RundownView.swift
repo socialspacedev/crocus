@@ -5,6 +5,7 @@ import SwiftUI
 struct RundownView: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var engine: AudioEngine
+    @State private var planning = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -14,6 +15,14 @@ struct RundownView: View {
                 Text(TimeFmt.clock(app.show.groups.reduce(0) { $0 + $1.totalDuration }))
                     .font(Theme.mono(11))
                     .foregroundStyle(Theme.textTertiary)
+                Button { planning = true } label: {
+                    Label("Plan", systemImage: "rectangle.split.3x1")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.textSecondary)
+                .help("Make the groups a show of a given length needs")
+                .popover(isPresented: $planning, arrowEdge: .bottom) { PlanGroupsView(done: { planning = false }) }
                 Button { app.newGroup() } label: {
                     Label("Group", systemImage: "plus")
                         .font(.system(size: 12, weight: .medium))
@@ -91,14 +100,72 @@ struct RundownView: View {
                 .font(.system(size: 12))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.textTertiary)
-            Button("New Group") { app.newGroup() }
-                .buttonStyle(.plain)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Theme.accent)
-                .padding(.top, 2)
+            HStack(spacing: 16) {
+                Button("New Group") { app.newGroup() }
+                Button("Plan Groups…") { planning = true }
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Theme.accent)
+            .padding(.top, 2)
             Spacer()
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Works out how many groups a show needs from its length, a typical song and
+/// songs per group, and tops the rundown up to that many empty groups.
+private struct PlanGroupsView: View {
+    @EnvironmentObject var app: AppState
+    @ObservedObject private var settings = AppSettings.shared
+    let done: () -> Void
+
+    var body: some View {
+        let count = settings.plannedGroupCount
+        let have = app.show.groups.count
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Plan groups")
+                .font(.system(size: 13, weight: .semibold))
+            row("Show length", value: "\(Int(settings.showMinutes)) min") {
+                Stepper("", value: $settings.showMinutes, in: 5...240, step: 1).labelsHidden()
+            }
+            row("Average song", value: TimeFmt.clock(settings.songMinutes * 60)) {
+                Stepper("", value: $settings.songMinutes, in: 1...15, step: 0.25).labelsHidden()
+            }
+            row("Songs per group", value: "\(settings.songsPerGroup)") {
+                Stepper("", value: $settings.songsPerGroup, in: 1...6).labelsHidden()
+            }
+            Divider()
+            Text("\(count) group\(count == 1 ? "" : "s") of \(settings.songsPerGroup), about \(Int((Double(count * settings.songsPerGroup) * settings.songMinutes).rounded())) min of music")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textSecondary)
+            Toggle("Start every new show with these groups", isOn: $settings.planNewShows)
+                .toggleStyle(.checkbox)
+                .font(.system(size: 12))
+            HStack {
+                Spacer()
+                Button("Cancel", action: done)
+                Button(have == 0 ? "Make \(count) Groups" : "Add \(max(0, count - have)) Groups") {
+                    app.planGroups(count)
+                    done()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(have >= count)
+                .help(have >= count ? "This show already has \(have) groups" : "Adds empty groups; existing ones are kept")
+            }
+        }
+        .padding(16)
+        .frame(width: 300)
+    }
+
+    private func row<C: View>(_ label: String, value: String, @ViewBuilder control: () -> C) -> some View {
+        HStack {
+            Text(label).font(.system(size: 12))
+            Spacer()
+            Text(value).font(Theme.mono(12)).foregroundStyle(Theme.textSecondary)
+            control()
+        }
     }
 }
 
